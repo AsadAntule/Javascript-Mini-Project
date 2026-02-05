@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>AI Image Filter Tool</title>
+
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 20px;
+            font-size: 32px;
+        }
+
+        .controls {
+            margin: 20px;
+        }
+
+        input,
+        select,
+        button {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        button {
+            background: #22c55e;
+            color: black;
+            font-weight: bold;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: #020617;
+            padding: 15px;
+            border-radius: 18px;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.6);
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: scale(1.04);
+        }
+
+        canvas {
+            width: 280px;
+            height: 280px;
+            border-radius: 14px;
+            background: #111;
+        }
+
+        label {
+            font-size: 18px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <h1>AI Image Filter Tool</h1>
+    <p>Upload → Select Filter → Download</p>
+
+    <div class="controls">
+        <input type="file" id="upload">
+
+        <select id="filter">
+            <option value="none">No Filter</option>
+            <option value="grayscale">Grayscale</option>
+            <option value="sepia">Sepia</option>
+        </select>
+
+        <button id="downloadBtn">Download</button>
+    </div>
+
+    <div class="container">
+
+        <div class="card">
+            <label>Original</label><br><br>
+            <canvas id="original"></canvas>
+        </div>
+
+        <div class="card">
+            <label>Filtered</label><br><br>
+            <canvas id="filtered"></canvas>
+        </div>
+
+    </div>
+
+
+    <script>
+
+        let upload = document.getElementById("upload");
+        let filter = document.getElementById("filter");
+        let downloadBtn = document.getElementById("downloadBtn");
+
+        let oCanvas = document.getElementById("original");
+        let fCanvas = document.getElementById("filtered");
+
+        let oCtx = oCanvas.getContext("2d");
+        let fCtx = fCanvas.getContext("2d");
+
+        let img = new Image();
+
+        upload.onchange = function () {
+            let file = this.files[0];
+            let reader = new FileReader();
+            reader.onload = function () {
+                img.src = reader.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        img.onload = function () {
+
+            oCanvas.width = img.width;
+            oCanvas.height = img.height;
+
+            fCanvas.width = img.width;
+            fCanvas.height = img.height;
+
+            oCtx.drawImage(img, 0, 0);
+            applyFilter();
+        }
+
+        filter.onchange = function () {
+            applyFilter();
+        }
+
+        function applyFilter() {
+
+            fCtx.drawImage(img, 0, 0);
+
+            let image = fCtx.getImageData(0, 0, fCanvas.width, fCanvas.height);
+            let d = image.data;
+
+            for (let i = 0; i < d.length; i += 4) {
+
+                let r = d[i];
+                let g = d[i + 1];
+                let b = d[i + 2];
+
+                if (filter.value == "grayscale") {
+                    let avg = (r + g + b) / 3;
+                    d[i] = avg;
+                    d[i + 1] = avg;
+                    d[i + 2] = avg;
+                }
+
+                if (filter.value == "sepia") {
+                    d[i] = 0.39 * r + 0.77 * g + 0.19 * b;
+                    d[i + 1] = 0.35 * r + 0.69 * g + 0.17 * b;
+                    d[i + 2] = 0.27 * r + 0.53 * g + 0.13 * b;
+                }
+            }
+
+            fCtx.putImageData(image, 0, 0);
+        }
+
+        downloadBtn.onclick = function () {
+
+            let link = document.createElement("a");
+            link.download = "filtered-image.png";
+            link.href = fCanvas.toDataURL();
+            link.click();
+        }
+
+    </script>
+
+</body>
+
+</html>
